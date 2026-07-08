@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>snip. — shorten a link</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EAEDF2;
+    --panel:#FFFFFF;
+    --ink:#14171C;
+    --muted:#6B7280;
+    --border:#D7DBE3;
+    --accent:#2451FF;
+    --accent-warm:#FF5B35;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(36,81,255,0.06), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(255,91,53,0.05), transparent 40%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Inter', system-ui, sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .wrap{
+    width:100%;
+    max-width:560px;
+  }
+  .mark{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:15px;
+    letter-spacing:0.02em;
+    color:var(--muted);
+    margin-bottom:28px;
+  }
+  .mark .dot{ color:var(--accent-warm); }
+
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:clamp(28px, 5vw, 38px);
+    line-height:1.15;
+    margin:0 0 8px 0;
+    letter-spacing:-0.01em;
+  }
+  .sub{
+    color:var(--muted);
+    font-size:15px;
+    margin:0 0 32px 0;
+  }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:8px;
+    display:flex;
+    gap:8px;
+    box-shadow:0 1px 2px rgba(20,23,28,0.04);
+  }
+  input[type="url"]{
+    flex:1;
+    min-width:0;
+    border:none;
+    background:transparent;
+    padding:14px 12px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:14px;
+    color:var(--ink);
+    outline:none;
+  }
+  input[type="url"]::placeholder{ color:#A6ACB8; }
+  input[type="url"]:focus-visible{
+    box-shadow: inset 0 0 0 2px var(--accent);
+    border-radius:8px;
+  }
+
+  button{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:14px;
+    border:none;
+    border-radius:8px;
+    padding:14px 20px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  button:focus-visible{ outline:2px solid var(--ink); outline-offset:2px; }
+
+  #shorten-btn{
+    background:var(--ink);
+    color:#fff;
+    transition:transform 0.15s ease, background 0.15s ease;
+  }
+  #shorten-btn:hover{ background:var(--accent); }
+  #shorten-btn:active{ transform:scale(0.97); }
+  #shorten-btn:disabled{ opacity:0.5; cursor:default; }
+
+  .result{
+    margin-top:18px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:14px 16px;
+    transform:scale(0.92);
+    opacity:0;
+    transition:transform 0.28s cubic-bezier(.2,.9,.3,1.3), opacity 0.2s ease;
+  }
+  .result.show{ transform:scale(1); opacity:1; }
+  .result-tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--accent-warm);
+    flex-shrink:0;
+  }
+  .result-link{
+    flex:1;
+    min-width:0;
+    font-family:'JetBrains Mono', monospace;
+    font-size:14px;
+    color:var(--ink);
+    text-decoration:none;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    border-bottom:1px solid transparent;
+  }
+  .result-link:hover{ border-bottom-color:var(--accent); }
+  .copy-btn{
+    background:var(--bg);
+    color:var(--ink);
+    flex-shrink:0;
+    font-size:13px;
+    padding:8px 14px;
+  }
+  .copy-btn:hover{ background:var(--border); }
+  .copy-btn.copied{ background:var(--accent-warm); color:#fff; }
+
+  .error{
+    margin-top:14px;
+    font-size:14px;
+    color:#B3261E;
+    font-family:'Inter', sans-serif;
+  }
+
+  .hidden{ display:none; }
+
+  @media (prefers-reduced-motion: reduce){
+    .result{ transition:none; transform:none; }
+  }
+
+  @media (max-width:480px){
+    .panel{ flex-direction:column; }
+    #shorten-btn{ width:100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="mark">snip<span class="dot">.</span></div>
+  <h1>Paste a link. Get it short.</h1>
+  <p class="sub">No account, no clutter — just a shorter link you can copy and send.</p>
+
+  <form id="shorten-form" class="panel">
+    <input
+      type="url"
+      id="long-url"
+      placeholder="https://example.com/a/very/long/path/you/dont/want/to/type"
+      required
+    >
+    <button type="submit" id="shorten-btn">Shorten →</button>
+  </form>
+
+  <div id="result" class="result hidden">
+    <span class="result-tag">short</span>
+    <a id="result-link" class="result-link" href="#" target="_blank" rel="noopener"></a>
+    <button type="button" id="copy-btn" class="copy-btn">Copy</button>
+  </div>
+
+  <p id="error" class="error hidden"></p>
+</div>
+
+<script>
+  const form = document.getElementById('shorten-form');
+  const input = document.getElementById('long-url');
+  const btn = document.getElementById('shorten-btn');
+  const resultBox = document.getElementById('result');
+  const resultLink = document.getElementById('result-link');
+  const copyBtn = document.getElementById('copy-btn');
+  const errorBox = document.getElementById('error');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errorBox.classList.add('hidden');
+    resultBox.classList.remove('show');
+    btn.disabled = true;
+    btn.textContent = 'Shortening…';
+
+    try {
+      const res = await fetch('/shorten', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ long_url: input.value })
+      });
+
+      if (!res.ok) {
+        throw new Error('That link could not be shortened. Check the URL and try again.');
+      }
+
+      const data = await res.json();
+      resultLink.href = data.short_url;
+      resultLink.textContent = data.short_url;
+      resultBox.classList.remove('hidden');
+      requestAnimationFrame(() => resultBox.classList.add('show'));
+      copyBtn.textContent = 'Copy';
+      copyBtn.classList.remove('copied');
+    } catch (err) {
+      errorBox.textContent = err.message || 'Something went wrong. Try again.';
+      errorBox.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Shorten →';
+    }
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(resultLink.href);
+    } catch {
+      const range = document.createRange();
+      range.selectNode(resultLink);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+      document.execCommand('copy');
+      window.getSelection().removeAllRanges();
+    }
+    copyBtn.textContent = 'Copied';
+    copyBtn.classList.add('copied');
+    setTimeout(() => {
+      copyBtn.textContent = 'Copy';
+      copyBtn.classList.remove('copied');
+    }, 1500);
+  });
+</script>
+
+</body>
+</html>
