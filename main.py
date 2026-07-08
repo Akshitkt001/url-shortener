@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel, HttpUrl
 from database import engine, get_db, Base
 from models import URL
+from fastapi.responses import FileResponse
 from encoding import encode_base62
 
 Base.metadata.create_all(bind=engine)
@@ -42,3 +43,7 @@ def redirect_to_long_url(short_code: str, db: Session=Depends(get_db)):
     if not url_entry:
         raise HTTPException(status_code=404, detail="short URL not found")
     return RedirectResponse(url=url_entry.long_url)
+
+@app.get("/", response_class=FileResponse)
+def homepage():
+    return "static/index.html"
